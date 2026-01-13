@@ -44,10 +44,10 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 		}
 	}
 
-	commandMap["/notification"] = func(m *tb.Message) {
-		log.Println("PAYLOAD: " + m.Payload)
-		b.Send(m.Chat, "Sorry this is WIP")
-	}
+	// commandMap["/notification"] = func(m *tb.Message) {
+	// 	log.Println("PAYLOAD: " + m.Payload)
+	// 	b.Send(m.Chat, "Sorry this is WIP")
+	// }
 
 	commandMap["/notification"] = func(m *tb.Message) {
 		log.Println("PAYLOAD: " + m.Payload)
@@ -70,6 +70,16 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 			b.Send(m.Chat, "I don't know the cmd: "+slice[0])
 		}
 
+	}
+
+	commandMap["/exchange"] = func(m *tb.Message) {
+		result, err := commands.Scrape()
+		if err != nil {
+			b.Send(m.Chat, "Sorry, couldn't fetch the content: "+err.Error())
+		} else {
+			// b.Send(m.Chat, "Title: "+result.Title+"\nContent: "+result.Content)
+			b.Send(m.Chat, "Exchange Price: "+result.Title)
+		}
 	}
 
 	return commandMap
