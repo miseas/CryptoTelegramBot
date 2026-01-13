@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+const EXCHANGE_SYMBOL = "USDEUR"
+
 func CreateNotification(user_id string, sym string, condition string, compare_value string) (string, error) {
 	sym = strings.ToUpper(sym)
 	p, err := utils.GetApiCall(sym)
@@ -20,6 +22,17 @@ func CreateNotification(user_id string, sym string, condition string, compare_va
 	repo.DeleteNotification(user_id, sym, condition, f_number)
 	repo.InsertNotification(user_id, sym, condition, f_number)
 	return p.Symbol, err
+}
+
+func CreateExchangeNotification(user_id string, sym string, condition string, compare_value string) (string, error) {
+	// hardcoded for now for one exchange price i want to track
+	sym = EXCHANGE_SYMBOL
+	sym = strings.ToUpper(sym)
+	f_number, err := strconv.ParseFloat(compare_value, 32)
+	log.Printf(fmt.Sprintf("%.2f", f_number))
+	repo.DeleteNotification(user_id, sym, condition, f_number)
+	repo.InsertNotification(user_id, sym, condition, f_number)
+	return sym, err
 }
 
 func GetAllNotifications() []repo.CryptoNotification {
@@ -41,6 +54,25 @@ func GetNotificationsByUser(user_id string) string {
 }
 
 func CheckNotification(notification repo.CryptoNotification) (string, error) {
+	if notification.Symbol == EXCHANGE_SYMBOL {
+		result, err := ScrapExchange()
+		if err != nil {
+			return "", err
+		}
+		last, err := strconv.ParseFloat(result.Title, 32)
+		if err != nil {
+			return "", err
+		}
+		var alert_msg string
+		if notification.CompareCondition == ">" && last > notification.CompareValue {
+			alert_msg = fmt.Sprintf("🔊Current value of %s is higher than %.4f (Current: %.4f)",
+				notification.Symbol, notification.CompareValue, last)
+		} else if notification.CompareCondition == "<" && last < notification.CompareValue {
+			alert_msg = fmt.Sprintf("🔊Current value of %s is lower than %.4f (Current: %.4f)",
+				notification.Symbol, notification.CompareValue, last)
+		}
+		return alert_msg, err
+	}
 	p, err := utils.GetApiCall(notification.Symbol)
 	if p.Symbol == "" {
 		return "", err

@@ -50,11 +50,31 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 	// }
 
 	commandMap["/notification"] = func(m *tb.Message) {
+		defer func() {
+			if r := recover(); r != nil {
+				log.Printf("Error processing notification command: %v", r)
+				b.Send(m.Chat, "Invalid input. Usage: add|add-exchange|remove|list <args>")
+			}
+		}()
+
 		log.Println("PAYLOAD: " + m.Payload)
 		slice := strings.Fields(m.Payload)
-		switch slice[0] { // missing expression means "true"
+		if len(slice) == 0 {
+			b.Send(m.Chat, "Commands: add, add-exchange, remove, list")
+			return
+		}
+
+		switch slice[0] {
 		case "add":
 			symbol, _ := commands.CreateNotification(m.Chat.Recipient(), slice[1], slice[2], slice[3])
+			if symbol == "" {
+				b.Send(m.Chat, "Sorry I don't know "+m.Payload)
+			} else {
+				b.Send(m.Chat, "Notification created for symbol: "+symbol)
+			}
+		case "add-exchange":
+			// hardcoded for now for one exchange price i want to track
+			symbol, _ := commands.CreateExchangeNotification(m.Chat.Recipient(), "", slice[1], slice[2])
 			if symbol == "" {
 				b.Send(m.Chat, "Sorry I don't know "+m.Payload)
 			} else {
@@ -73,7 +93,7 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 	}
 
 	commandMap["/exchange"] = func(m *tb.Message) {
-		result, err := commands.Scrape()
+		result, err := commands.ScrapExchange()
 		if err != nil {
 			b.Send(m.Chat, "Sorry, couldn't fetch the content: "+err.Error())
 		} else {

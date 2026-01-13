@@ -15,7 +15,7 @@ type ScraperResult struct {
 
 // Scrape fetches content from a hardcoded URL and extracts HTML content
 // Returns the scraped result and any error encountered
-func Scrape() (ScraperResult, error) {
+func ScrapExchange() (ScraperResult, error) {
 	// TODO: Replace with your target URL
 	url := "https://www.europound.es/es/inicio-2/?valor=2832"
 
