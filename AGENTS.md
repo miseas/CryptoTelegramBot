@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. This file is the singl
 
 ## What this is
 
-A small Telegram bot written in Go. It answers price commands using the Binance public API, scrapes a USDEUR cash rate from europound.es, and sends price alerts stored in a local SQLite file. It is a single process with no web server, no queue and no test suite.
+A small Telegram bot written in Go. It answers price commands using the Binance public API, scrapes a USDEUR cash rate from europound.es, and sends price alerts stored in a local SQLite file. It is a single process with no web server and no queue.
 
 ## Commands
 
@@ -16,12 +16,12 @@ go mod download               # fetch dependencies
 go build -o cryptoBot .       # build
 go vet ./...                  # static checks
 gofmt -l .                    # must print nothing
-go test ./...                 # passes, but there are no test files yet
+go test ./...                 # works offline, does not touch the real database
 go run .                      # start the bot (see the warning below)
 ```
 
 - **CGO is required.** `go-sqlite3` is a C library. With `CGO_ENABLED=0` the build succeeds, but the bot exits at startup with "go-sqlite3 requires cgo". You need a C compiler.
-- **The bot is meant to run in Docker.** There is no Dockerfile in this repository yet. An image needs CGO and a C compiler to build, and `.env` and `sqlite-database.db` must be mounted from outside, otherwise alerts are lost when the container is replaced.
+- **The bot is meant to run in Docker.** `docker compose up -d --build` builds and starts it. The container mounts the repository folder at `/data`, its working directory, so it uses the local `.env` and `sqlite-database.db`. It runs the binary from the image, so code changes need `--build`. `.dockerignore` keeps the token and the database out of the image: add any new secret or data file there.
 - **No Go installed?** Use a container: `docker run --rm -v "$PWD":/src -w /src golang:latest go vet ./...`
 - `cryptoBot` is not in `.gitignore`. Do not commit the binary.
 
@@ -39,6 +39,8 @@ go run .                      # start the bot (see the warning below)
 | `utils/parallel.go` | `Parallelize` runs functions in goroutines and waits for all of them |
 | `model/price.go` | `Price`, the Binance ticker response. All prices are strings |
 | `config/config.go` | Loads `TOKEN` from `.env` |
+
+Tests sit next to the code: `commands/*_test.go` and `repo/repo_test.go`. `handler/` and `main.go` have none.
 
 Dependencies point one way: `handler` -> `commands` -> `repo` and `utils` -> `model`. Keep it that way.
 
@@ -79,8 +81,6 @@ There are no migrations. `Create_tables` uses `CREATE TABLE IF NOT EXISTS`, so a
 - **Errors in `repo/` stop the whole bot.** They call `log.Fatal`, which the `recover()` in the `/notification` handler cannot catch.
 - **Missing arguments panic on purpose.** `/notification` indexes the arguments without checking the length and relies on `recover()` to reply with the usage text.
 - **An unknown symbol is not an error.** `GetApiCall` returns an empty `Symbol` and a nil error, so check `p.Symbol == ""`.
-- **`go.mod` declares Go 1.15.** Generics do not compile, and loop variables are shared between iterations. That is why `Parallelize` passes the function as an argument.
-- **`go mod tidy` changes `go.mod`.** It removes the unused `robfig/cron` and a duplicate `goquery` line. Keep that out of unrelated commits.
 
 ## Known bugs
 
@@ -95,7 +95,7 @@ Checked on 2026-12-24. Remove an entry when you fix it.
 - Format with `gofmt`. Import local packages by module name, for example `cryptoTelegramBot/repo`.
 - Use `?` placeholders for SQL values. `GetUserNotifications` builds its query with `fmt.Sprintf`: do not copy that.
 - `repo/` uses names like `Open_db_Connect`. Match them when editing there, and use normal Go names in new files.
-- There are no tests yet. When adding some, call `os.Chdir(t.TempDir())` before `repo.Start_db()` so the real database is not touched, and do not depend on live Binance or europound.es responses.
+- Tests must not use the network or the real database. In `commands/`, call `useFakeWeb` to answer HTTP requests with sample data (any other host fails the test) and `useTempDB` to work in a temporary folder. `repo/` has its own `useTempDB`. Both change global state, so do not use `t.Parallel()`.
 
 ## Secrets and local data
 
