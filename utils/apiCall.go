@@ -2,6 +2,7 @@ package utils
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strings"
 
@@ -21,6 +22,7 @@ func GetApiCall(sym string) (*model.Price, error) {
 	p := &model.Price{}
 
 	if err != nil {
+		log.Println(err)
 		return p, err
 	}
 
