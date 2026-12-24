@@ -1,0 +1,13 @@
+# Secrets and local data must never end up in the image
+.env
+*.db
+*.db-journal
+
+.git
+.claude
+.vscode
+.DS_Store
+*.md
+Dockerfile
+compose.yaml
+cryptoBot

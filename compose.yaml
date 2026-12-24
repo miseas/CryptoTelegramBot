@@ -1,0 +1,15 @@
+services:
+  bot:
+    build: .
+    image: crypto-telegram-bot
+    # A fixed name stops a second copy: Telegram allows one running bot per token
+    container_name: crypto-bot
+    restart: unless-stopped
+    volumes:
+      # Gives the bot .env and sqlite-database.db, so saved alerts survive a rebuild
+      - .:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

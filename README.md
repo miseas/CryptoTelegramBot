@@ -67,6 +67,18 @@ go run main.go
 ##### Warning: 
 You must replace the **REPLACE_WITH_TOKEN** on the .env file with the Token granted by @BotFather
 
+### Run with Docker
+
+You only need Docker, not Golang. Create the .env file as explained above, then run this from the repository folder:
+
+```bash
+docker compose up -d --build     # start, or update after changing the code
+docker compose logs -f           # see the logs
+docker compose down              # stop
+```
+
+The container uses the .env and sqlite-database.db files from this folder, so your notifications are kept when it is rebuilt. Run only one copy of the bot per token.
+
 
 ##  Usage
 
