@@ -18,7 +18,7 @@ func CreateNotification(user_id string, sym string, condition string, compare_va
 		return "", err
 	}
 	f_number, err := strconv.ParseFloat(compare_value, 32)
-	log.Printf(fmt.Sprintf("%.2f", f_number))
+	log.Printf("%.2f", f_number)
 	repo.DeleteNotification(user_id, sym, condition, f_number)
 	repo.InsertNotification(user_id, sym, condition, f_number)
 	return p.Symbol, err
@@ -29,7 +29,7 @@ func CreateExchangeNotification(user_id string, sym string, condition string, co
 	sym = EXCHANGE_SYMBOL
 	sym = strings.ToUpper(sym)
 	f_number, err := strconv.ParseFloat(compare_value, 32)
-	log.Printf(fmt.Sprintf("%.2f", f_number))
+	log.Printf("%.2f", f_number)
 	repo.DeleteNotification(user_id, sym, condition, f_number)
 	repo.InsertNotification(user_id, sym, condition, f_number)
 	return sym, err
