@@ -48,6 +48,8 @@ You can use the __/setcommands__ to define the uses your bot has on the '/' icon
 price - Use price <symbol> . Gets symbol actual price. Default BTCEUR
 historic - Use historic <symbol> . Gets a percentage between Today's and Yesterday's price. Default BTCEUR
 summary - Use summary <symbol> . Gets both the price and historic values. Default BTCEUR
+stock - Use stock <symbol> . Gets a US stock price in dollars and euros. Default NVDA
+exchange - Gets the USD to EUR exchange price
 notification - Use add <symbol> <compare> <value>| remove <symbol> <compare> <value> | list . Get notified if the symbol es higher > or lower <
 ```
 
@@ -75,6 +77,7 @@ You can add these lines to the .env file. Restart the bot after changing them.
 | --- | --- | --- |
 | BINANCE_URL | https://api.binance.com | Where prices come from. Binance blocks servers in the US: use https://api.binance.us there. It has no EUR pairs, so use symbols like BTCUSDT |
 | ALERT_INTERVAL_SECONDS | 60 | Seconds between notification checks |
+| TWELVE_DATA_API_KEY | none | Needed for stocks. Free key for personal use from https://twelvedata.com/pricing |
 
 ### Run with Docker
 
@@ -97,8 +100,19 @@ Once the bot is running, you can add it to a Telegram group and use any of the f
     * /price: Use price <symbol> . Gets symbol actual price. Default BTCEUR
     * /historic: Use historic <symbol> . Gets a percentage between Today's and Yesterday's price. Default BTCEUR
     * /summary: Use summary <symbol> . Gets both the price and historic values. Default BTCEUR
+    * /stock: Use stock <symbol> . Gets a US stock price in dollars and euros. Default NVDA
+    * /exchange: Gets the USD to EUR exchange price
     * /notification [add/remove/list] [a_symbol] [a_compare_symbol] [a_value]: . Get notified if the symbol es higher > or lower <
 ```
+
+### Stock notifications
+
+```
+/notification add-stock NVDA > 150
+/notification remove-stock NVDA > 150
+```
+
+Values are in dollars. They are checked while the US market is open. The free plan allows 800 requests a day, so the bot accepts up to 5 different stocks and checks them less often when there are more.
 
 ###  About Notifications
 

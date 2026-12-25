@@ -20,6 +20,7 @@ type Config struct {
 	Token         string
 	BinanceURL    string
 	AlertInterval time.Duration
+	StockAPIKey   string
 }
 
 func LoadConfig() *Config {
@@ -37,12 +38,13 @@ func LoadConfig() *Config {
 	return cfg
 }
 
-// fromEnv reads the settings from the environment. Only TOKEN has no default.
+// fromEnv reads the settings from the environment. Only TOKEN is required.
 func fromEnv() (*Config, error) {
 	cfg := &Config{
 		Token:         os.Getenv("TOKEN"),
 		BinanceURL:    defaultBinanceURL,
 		AlertInterval: defaultAlertInterval,
+		StockAPIKey:   strings.TrimSpace(os.Getenv("TWELVE_DATA_API_KEY")),
 	}
 
 	if url := os.Getenv("BINANCE_URL"); url != "" {

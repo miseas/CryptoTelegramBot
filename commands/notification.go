@@ -7,6 +7,7 @@ import (
 	"log"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const EXCHANGE_SYMBOL = "USDEUR"
@@ -48,12 +49,21 @@ func GetNotificationsByUser(user_id string) string {
 	}
 
 	for _, notif := range notifications {
-		msg_notifications += fmt.Sprintf("\n----\nSymbol: %s\nCondition: %s\nCompare Value: %f\n----", notif.Symbol, notif.CompareCondition, notif.CompareValue)
+		symbol := notif.Symbol
+		if strings.HasPrefix(symbol, STOCK_PREFIX) {
+			symbol = strings.TrimPrefix(symbol, STOCK_PREFIX) + " (stock, in dollars)"
+		}
+		msg_notifications += fmt.Sprintf("\n----\nSymbol: %s\nCondition: %s\nCompare Value: %f\n----", symbol, notif.CompareCondition, notif.CompareValue)
 	}
 	return msg_notifications
 }
 
-func CheckNotification(notification repo.CryptoNotification) (string, error) {
+// CheckNotification returns the alert text, or an empty text when the alert must not fire.
+// stockMaxAge comes from StockMaxAge and is only used for stocks.
+func CheckNotification(notification repo.CryptoNotification, stockMaxAge time.Duration) (string, error) {
+	if strings.HasPrefix(notification.Symbol, STOCK_PREFIX) {
+		return checkStockNotification(notification, stockMaxAge)
+	}
 	if notification.Symbol == EXCHANGE_SYMBOL {
 		result, err := ScrapExchange()
 		if err != nil {

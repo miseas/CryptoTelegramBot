@@ -9,7 +9,7 @@ import (
 	"cryptoTelegramBot/repo"
 )
 
-// fakeWeb maps a host to the body it answers with. Any other host fails the test,
+// fakeWeb maps a host, or a host and path, to the body it answers with. Anything else fails the test,
 // so no test can reach the real websites.
 type fakeWeb struct {
 	t     *testing.T
@@ -17,7 +17,10 @@ type fakeWeb struct {
 }
 
 func (f fakeWeb) RoundTrip(req *http.Request) (*http.Response, error) {
-	body, ok := f.pages[req.URL.Host]
+	body, ok := f.pages[req.URL.Host+req.URL.Path]
+	if !ok {
+		body, ok = f.pages[req.URL.Host]
+	}
 	if !ok {
 		f.t.Errorf("unexpected request to %s", req.URL)
 	}

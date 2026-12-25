@@ -53,14 +53,14 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 		defer func() {
 			if r := recover(); r != nil {
 				log.Printf("Error processing notification command: %v", r)
-				b.Send(m.Chat, "Invalid input. Usage: add|add-exchange|remove|list <args>")
+				b.Send(m.Chat, "Invalid input. Usage: add|add-stock|add-exchange|remove|remove-stock|list <args>")
 			}
 		}()
 
 		log.Println("PAYLOAD: " + m.Payload)
 		slice := strings.Fields(m.Payload)
 		if len(slice) == 0 {
-			b.Send(m.Chat, "Commands: add, add-exchange, remove, list")
+			b.Send(m.Chat, "Commands: add, add-stock, add-exchange, remove, remove-stock, list")
 			return
 		}
 
@@ -80,6 +80,10 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 			} else {
 				b.Send(m.Chat, "Notification created for symbol: "+symbol)
 			}
+		case "add-stock":
+			b.Send(m.Chat, commands.CreateStockNotification(m.Chat.Recipient(), slice[1], slice[2], slice[3]))
+		case "remove-stock":
+			b.Send(m.Chat, commands.DeleteStockNotification(m.Chat.Recipient(), slice[1], slice[2], slice[3]))
 		case "remove":
 			msg := commands.DeleteNotification(m.Chat.Recipient(), slice[1], slice[2], slice[3])
 			b.Send(m.Chat, msg)
@@ -90,6 +94,11 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 			b.Send(m.Chat, "I don't know the cmd: "+slice[0])
 		}
 
+	}
+
+	commandMap["/stock"] = func(m *tb.Message) {
+		log.Println("PAYLOAD: " + m.Payload)
+		b.Send(m.Chat, commands.GetStock(m.Payload))
 	}
 
 	commandMap["/exchange"] = func(m *tb.Message) {
@@ -113,9 +122,13 @@ func PullNotifications(channel chan string, b *tb.Bot, interval time.Duration) {
 		default:
 			time.Sleep(interval)
 			notifications := commands.GetAllNotifications()
+			stockMaxAge := commands.StockMaxAge(notifications)
 			for _, notif := range notifications {
 				// log.Printf("\n----\nId: %d\nUserId: %s\nSymbol: %s\nCompare Value: %f\n----", notif.Id, notif.UserId, notif.Symbol, notif.CompareValue)
-				alert_msg, _ := commands.CheckNotification(notif)
+				alert_msg, err := commands.CheckNotification(notif, stockMaxAge)
+				if err != nil {
+					log.Printf("Error checking %s: %v", notif.Symbol, err)
+				}
 				if alert_msg != "" {
 					client := Client{Client_id: notif.UserId}
 					b.Send(client, alert_msg)

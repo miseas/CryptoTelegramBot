@@ -27,6 +27,7 @@ func TestFromEnv(t *testing.T) {
 			t.Setenv("TOKEN", "test-token")
 			t.Setenv("BINANCE_URL", tt.url)
 			t.Setenv("ALERT_INTERVAL_SECONDS", tt.interval)
+			t.Setenv("TWELVE_DATA_API_KEY", " stock-key ")
 
 			cfg, err := fromEnv()
 			if tt.wantErr {
@@ -38,7 +39,7 @@ func TestFromEnv(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if cfg.Token != "test-token" || cfg.BinanceURL != tt.wantURL || cfg.AlertInterval != tt.wantInterval {
+			if cfg.Token != "test-token" || cfg.StockAPIKey != "stock-key" || cfg.BinanceURL != tt.wantURL || cfg.AlertInterval != tt.wantInterval {
 				t.Errorf("unexpected config: %+v", cfg)
 			}
 		})

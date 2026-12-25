@@ -41,7 +41,7 @@ func TestCheckNotification(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := CheckNotification(repo.CryptoNotification{
 				Symbol: tt.symbol, CompareCondition: tt.condition, CompareValue: tt.value,
-			})
+			}, 0)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -55,7 +55,7 @@ func TestCheckNotification(t *testing.T) {
 func TestCheckNotificationReportsChangedExchangePage(t *testing.T) {
 	useFakeWeb(t, map[string]string{exchangeHost: `<html></html>`})
 
-	got, err := CheckNotification(repo.CryptoNotification{Symbol: EXCHANGE_SYMBOL, CompareCondition: ">", CompareValue: 0.1})
+	got, err := CheckNotification(repo.CryptoNotification{Symbol: EXCHANGE_SYMBOL, CompareCondition: ">", CompareValue: 0.1}, 0)
 	if got != "" || err == nil {
 		t.Errorf("got %q, err %v; want no alert and an error", got, err)
 	}

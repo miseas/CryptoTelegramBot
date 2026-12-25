@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository. This file is the singl
 
 ## What this is
 
-A small Telegram bot written in Go. It answers price commands using the Binance public API, scrapes a USDEUR cash rate from europound.es, and sends price alerts stored in a local SQLite file. It is a single process with no web server and no queue.
+A small Telegram bot written in Go. It answers price commands using the Binance public API, gets US stock prices from Twelve Data, scrapes a USDEUR cash rate from europound.es, and sends price alerts stored in a local SQLite file. It is a single process with no web server and no queue.
 
 ## Commands
 
@@ -36,9 +36,10 @@ go run .                      # start the bot (see the warning below)
 | `commands/` | Logic behind each command. Does not send Telegram messages |
 | `repo/` | SQLite access. `db.go` opens and closes connections, `repo.go` has the queries and the table definition |
 | `utils/apiCall.go` | Binance 24h ticker client |
+| `utils/stockApi.go` | Twelve Data client for stock quotes and the EUR/USD rate |
 | `utils/parallel.go` | `Parallelize` runs functions in goroutines and waits for all of them |
 | `model/price.go` | `Price`, the Binance ticker response. All prices are strings |
-| `config/config.go` | Loads `.env`: `TOKEN`, and the optional `BINANCE_URL` and `ALERT_INTERVAL_SECONDS` with their defaults |
+| `config/config.go` | Loads `.env`: `TOKEN`, and the optional `BINANCE_URL`, `ALERT_INTERVAL_SECONDS` and `TWELVE_DATA_API_KEY` |
 
 Tests sit next to the code in `commands/`, `config/`, `repo/` and `utils/`. `handler/` and `main.go` have none.
 
@@ -51,9 +52,12 @@ Dependencies point one way: `handler` -> `commands` -> `repo` and `utils` -> `mo
 | `/price [symbol]` | Last price. Default `BTCEUR` |
 | `/historic [symbol]` | Change against the price 24 hours ago, plus a GIF |
 | `/summary [symbol]` | Both of the above as text |
+| `/stock [symbol]` | US stock price in dollars, with euros in brackets. Default `NVDA` |
 | `/exchange` | USDEUR rate from europound.es: what the Valencia office pays when it buys dollars |
 | `/notification add <symbol> <condition> <value>` | Create a price alert. Condition is `>` or `<` |
 | `/notification add-exchange <condition> <value>` | Create a USDEUR alert |
+| `/notification add-stock <symbol> <condition> <value>` | Create a stock alert, value in dollars |
+| `/notification remove-stock <symbol> <condition> <value>` | Remove a stock alert |
 | `/notification remove <symbol> <condition> <value>` | Remove an alert. All three must match |
 | `/notification list` | List the alerts for this chat |
 
@@ -63,7 +67,7 @@ Dependencies point one way: `handler` -> `commands` -> `repo` and `utils` -> `mo
 
 1. Put the logic in a new file in `commands/`. Return values and an `error`, and do not import the bot.
 2. Register it in `LoadHandler` in `handler/handler.go`. `main.go` picks it up from the map.
-3. Add it to the table above and to both command lists in `README.md`. The README is already missing `/exchange` and `add-exchange`.
+3. Add it to the table above and to both command lists in `README.md`. The README is still missing `add-exchange`.
 
 ## How alerts work
 
@@ -76,7 +80,10 @@ There are no migrations. `Create_tables` uses `CREATE TABLE IF NOT EXISTS`, so a
 ## Traps
 
 - **The exchange rate depends on the europound.es page.** `findUsdBuyRate` in `commands/scraper.go` reads `offices[].r.USD.buy` from the `EP_DATA` object in `script#europound-app-js-extra`, for the office in `EXCHANGE_OFFICE`. The visible table shows a general rate (0.904 when Valencia was 0.905), so do not read that instead. The site's prices API needs a key.
-- **The alert loop hides errors.** `PullNotifications` ignores the error from `CheckNotification`. If the page changes again, `/exchange` replies with an error but USDEUR alerts just stop.
+- **The alert loop only logs errors.** If the page changes again or the stock key stops working, the chat commands reply with an error, but alerts just stop. Look for `Error checking` in the logs.
+- **Stock alerts share the `symbol` column.** They are saved as `STOCK:NVDA`, because the table has no type column and no migrations.
+- **Stock requests are limited.** The free plan allows 800 a day and 8 a minute. `StockMaxAge` checks less often when there are more stocks, and alerts only run in US market hours. `TestStockAlertsStayBelowTheDailyLimit` guards this: keep it passing. The plan covers US stocks only, so `NVD.DE` does not work.
+- **Keep the stock key out of URLs.** It goes in the `Authorization` header, because Go prints the full URL in its errors.
 - **Compare values are parsed as 32-bit floats.** `0.1` is stored as `0.10000000149011612`. Add and remove both use `strconv.ParseFloat(value, 32)`, and the delete query matches on the exact value. Changing one side only makes existing alerts impossible to remove.
 - **Errors in `repo/` stop the whole bot.** They call `log.Fatal`, which the `recover()` in the `/notification` handler cannot catch.
 - **Missing arguments panic on purpose.** `/notification` indexes the arguments without checking the length and relies on `recover()` to reply with the usage text.

@@ -19,7 +19,11 @@ func main() {
 
 	cfg := config.LoadConfig()
 	utils.BinanceURL = cfg.BinanceURL
+	utils.StockAPIKey = cfg.StockAPIKey
 	log.Printf("Prices from %s, alerts checked every %s", cfg.BinanceURL, cfg.AlertInterval)
+	if cfg.StockAPIKey == "" {
+		log.Println("Stock prices are off: TWELVE_DATA_API_KEY is not set in .env")
+	}
 
 	b, err := tb.NewBot(tb.Settings{
 		// You can set custom API URL. If empty it equals to "https://api.telegram.org".
