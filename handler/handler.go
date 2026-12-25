@@ -105,14 +105,13 @@ func LoadHandler(b *tb.Bot) map[string]func(m *tb.Message) {
 	return commandMap
 }
 
-func PullNotifications(channel chan string, b *tb.Bot) {
+func PullNotifications(channel chan string, b *tb.Bot, interval time.Duration) {
 	log.Println("Start PullNotifications")
 	for {
 		select {
 		// handle incoming updates
 		default:
-			// TODO: setup timer
-			time.Sleep(60 * time.Second)
+			time.Sleep(interval)
 			notifications := commands.GetAllNotifications()
 			for _, notif := range notifications {
 				// log.Printf("\n----\nId: %d\nUserId: %s\nSymbol: %s\nCompare Value: %f\n----", notif.Id, notif.UserId, notif.Symbol, notif.CompareValue)

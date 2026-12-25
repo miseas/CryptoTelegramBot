@@ -38,9 +38,9 @@ go run .                      # start the bot (see the warning below)
 | `utils/apiCall.go` | Binance 24h ticker client |
 | `utils/parallel.go` | `Parallelize` runs functions in goroutines and waits for all of them |
 | `model/price.go` | `Price`, the Binance ticker response. All prices are strings |
-| `config/config.go` | Loads `TOKEN` from `.env` |
+| `config/config.go` | Loads `.env`: `TOKEN`, and the optional `BINANCE_URL` and `ALERT_INTERVAL_SECONDS` with their defaults |
 
-Tests sit next to the code: `commands/*_test.go` and `repo/repo_test.go`. `handler/` and `main.go` have none.
+Tests sit next to the code in `commands/`, `config/`, `repo/` and `utils/`. `handler/` and `main.go` have none.
 
 Dependencies point one way: `handler` -> `commands` -> `repo` and `utils` -> `model`. Keep it that way.
 
@@ -67,7 +67,7 @@ Dependencies point one way: `handler` -> `commands` -> `repo` and `utils` -> `mo
 
 ## How alerts work
 
-`PullNotifications` sleeps 60 seconds, loads every row, and checks them one by one with one HTTP request per row. When an alert matches, it sends a message and lowers `notify_counter`, which starts at 3. At 0 the row is deleted.
+`PullNotifications` sleeps for `ALERT_INTERVAL_SECONDS` (default 60), loads every row, and checks them one by one with one HTTP request per row. When an alert matches, it sends a message and lowers `notify_counter`, which starts at 3. At 0 the row is deleted.
 
 The only table is `crypto_notifications`. `user_id` holds the chat ID, so alerts in a group belong to the group. `current_value` is never written and `updated_at` is never updated after insert.
 
@@ -81,6 +81,8 @@ There are no migrations. `Create_tables` uses `CREATE TABLE IF NOT EXISTS`, so a
 - **Errors in `repo/` stop the whole bot.** They call `log.Fatal`, which the `recover()` in the `/notification` handler cannot catch.
 - **Missing arguments panic on purpose.** `/notification` indexes the arguments without checking the length and relies on `recover()` to reply with the usage text.
 - **An unknown symbol is not an error.** `GetApiCall` returns an empty `Symbol` and a nil error, so check `p.Symbol == ""`.
+- **Settings belong in `.env`, not in the code.** Servers can need different values, so do not edit the source on a server. Add new settings to `config/config.go` with a default, and to `.env.example`.
+- **Binance blocks US servers.** `api.binance.com` answers with error 451 there. Set `BINANCE_URL=https://api.binance.us`, which has no EUR pairs: the default `BTCEUR` is unknown there, but `BTCUSDT` works.
 
 ## Known bugs
 

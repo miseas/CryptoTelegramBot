@@ -67,6 +67,15 @@ go run main.go
 ##### Warning: 
 You must replace the **REPLACE_WITH_TOKEN** on the .env file with the Token granted by @BotFather
 
+### Optional settings
+
+You can add these lines to the .env file. Restart the bot after changing them.
+
+| Setting | Default | Use |
+| --- | --- | --- |
+| BINANCE_URL | https://api.binance.com | Where prices come from. Binance blocks servers in the US: use https://api.binance.us there. It has no EUR pairs, so use symbols like BTCUSDT |
+| ALERT_INTERVAL_SECONDS | 60 | Seconds between notification checks |
+
 ### Run with Docker
 
 You only need Docker, not Golang. Create the .env file as explained above, then run this from the repository folder:
@@ -93,7 +102,7 @@ Once the bot is running, you can add it to a Telegram group and use any of the f
 
 ###  About Notifications
 
-Notifications are still a WIP. You can add/remove or list your notifications. The notifications are checked every 1 min (or custom). After notified 3 times, it will be removed automatically from the list. 
+Notifications are still a WIP. You can add/remove or list your notifications. The notifications are checked every 1 min (or the ALERT_INTERVAL_SECONDS you set in .env). After notified 3 times, it will be removed automatically from the list. 
 
 
 ### Exchanges supported 

@@ -17,9 +17,13 @@ func main() {
 	repo.Start_db()
 	repo.Create_tables()
 
+	cfg := config.LoadConfig()
+	utils.BinanceURL = cfg.BinanceURL
+	log.Printf("Prices from %s, alerts checked every %s", cfg.BinanceURL, cfg.AlertInterval)
+
 	b, err := tb.NewBot(tb.Settings{
 		// You can set custom API URL. If empty it equals to "https://api.telegram.org".
-		Token:  config.LoadConfig().Token,
+		Token:  cfg.Token,
 		Poller: &tb.LongPoller{Timeout: 10 * time.Second},
 	})
 
@@ -51,7 +55,7 @@ func main() {
 
 	channel := make(chan string)
 	func2 := func() {
-		handler.PullNotifications(channel, b)
+		handler.PullNotifications(channel, b, cfg.AlertInterval)
 	}
 
 	utils.Parallelize(func1, func2)
